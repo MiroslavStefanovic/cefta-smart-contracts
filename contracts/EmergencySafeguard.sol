@@ -12,36 +12,38 @@ import "@openzeppelin/contracts/access/Ownable.sol";
  *         uses onlyOwner for access control.
  */
 contract EmergencySafeguard is Ownable {
-
     struct Safeguard {
-        bool    active;
-        uint256 overrideDuty;  // Override duty rate (%)
-        uint256 expiry;        // Block timestamp of expiration
+        bool active;
+        uint256 overrideDuty; // Override duty rate (%)
+        uint256 expiry; // Block timestamp of expiration
     }
 
     mapping(string => mapping(string => Safeguard)) public safeguards;
 
     event SafeguardActivated(
-        string importer, string hsCode,
-        uint256 duty, uint256 expiry
+        string importer,
+        string hsCode,
+        uint256 duty,
+        uint256 expiry
     );
     event SafeguardExpired(string importer, string hsCode);
 
     constructor(address initialOwner) Ownable(initialOwner) {}
 
     function activateSafeguard(
-        string memory importer, string memory hsCode,
-        uint256 overrideDuty, uint256 duration
+        string memory importer,
+        string memory hsCode,
+        uint256 overrideDuty,
+        uint256 duration
     ) external onlyOwner {
         uint256 exp = block.timestamp + duration;
-        safeguards[importer][hsCode] = Safeguard(
-            true, overrideDuty, exp
-        );
+        safeguards[importer][hsCode] = Safeguard(true, overrideDuty, exp);
         emit SafeguardActivated(importer, hsCode, overrideDuty, exp);
     }
 
     function getSafeguardDuty(
-        string memory importer, string memory hsCode
+        string memory importer,
+        string memory hsCode
     ) external view returns (bool active, uint256 duty) {
         Safeguard memory s = safeguards[importer][hsCode];
         if (s.active && block.timestamp <= s.expiry) {

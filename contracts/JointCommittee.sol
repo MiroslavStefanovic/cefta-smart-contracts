@@ -9,12 +9,11 @@ import "@openzeppelin/contracts/access/Ownable.sol";
  *         Provides proposal, voting, and execution lifecycle.
  */
 contract JointCommittee is Ownable {
-
     struct Proposal {
-        string  description;
+        string description;
         uint256 yesVotes;
         uint256 noVotes;
-        bool    executed;
+        bool executed;
         uint256 createdAt;
     }
 
@@ -23,38 +22,55 @@ contract JointCommittee is Ownable {
     mapping(uint256 => mapping(string => bool)) public voted;
     uint256 public proposalCount;
 
+    address[] members;
+
     event ProposalCreated(uint256 id, string description);
     event VoteCast(uint256 id, string country, bool support);
     event ProposalExecuted(uint256 id);
 
-    constructor(address initialOwner, string[] memory members)
-        Ownable(initialOwner)
-    {
+    constructor(
+        address initialOwner,
+        string[] memory members // adddress[] memory members -> ovo su adresee za svaku drzavu clanicu po jedna
+    ) Ownable(initialOwner) {
         for (uint i = 0; i < members.length; i++) {
             votingMembers[members[i]] = true;
         }
     }
 
+    //onlyMember
     function propose(string memory description) external {
         proposals[proposalCount] = Proposal(
-            description, 0, 0, false, block.timestamp
+            description,
+            0,
+            0,
+            false,
+            block.timestamp
         );
         emit ProposalCreated(proposalCount, description);
         proposalCount++;
     }
 
+    //onlyMember
     function vote(
-        uint256 proposalId, string memory country, bool support
+        uint256 proposalId,
+        //brises country
+        string memory country,
+        bool support
     ) external {
         require(votingMembers[country], "Not CEFTA member");
         require(!voted[proposalId][country], "Already voted");
         voted[proposalId][country] = true;
         if (support) proposals[proposalId].yesVotes++;
         else proposals[proposalId].noVotes++;
+        //proverimo da li je broj glasova jednak broju membera
+        //ako jeste
         emit VoteCast(proposalId, country, support);
+        //p.executed = true;
+        //emit ProposalExecuted(proposalId);
     }
 
-    function execute(uint256 proposalId) external {
+    //brises
+    function _execute(uint256 proposalId) internal {
         Proposal storage p = proposals[proposalId];
         require(!p.executed, "Already executed");
         require(p.yesVotes > p.noVotes, "Majority not reached");
